@@ -36,12 +36,14 @@ import com.joysistvi.ribbons.view.ConsoleInput;
 import com.joysistvi.ribbons.view.CustomerView;
 import com.joysistvi.ribbons.view.EventView;
 import com.joysistvi.ribbons.view.ItemView;
+import com.joysistvi.ribbons.view.LoginView;
 import com.joysistvi.ribbons.view.RentalView;
 import com.joysistvi.ribbons.view.SizeView;
 import com.joysistvi.ribbons.view.UserView;
 
 public class App {
 
+    private final LoginView loginView;
     private final UserView userView;
     private final CustomerView customerView;
     private final CategoryView categoryView;
@@ -55,9 +57,8 @@ public class App {
 
         UserRepository userRepository = new UserRepositoryImpl(dbConnection);
         UserService userService = new UserServiceImpl(userRepository);
-        this.userView = new UserView(userService);
-
         this.loginView = new LoginView(userService);
+        this.userView = new UserView(userService);
 
         CustomerRepository customerRepository = new CustomerRepositoryImpl(dbConnection);
         CustomerService customerService = new CustomerServiceImpl(customerRepository);
@@ -92,76 +93,34 @@ public class App {
 
     public void run() {
         while (true) {
-            User currentUser = showAuthMenuAndAuthenticate();
-            if (currentUser == null) {
-                System.out.println("\nExiting Recording Studio App. Goodbye!");
-                break;
-            }
-            System.out.println("\nWelcome, " + currentUser.getUsername() + " (" + currentUser.getRole() + ")!");
-            if (Role.ADMIN == currentUser.getRole()) {
-                adminDashboard(currentUser);
-            } else {
-                userDashboard(currentUser);
-            }
-            System.out.println("\nLogged out " + currentUser.getUsername() + ".");
-        }
-    }
-
-    public void userDashboard(User currentUser) {
-        while (true) {
             ConsoleInput.clearScreen();
             System.out.println("\n==============================================");
             System.out.println("   RIBBONS - Lolita Rental Bridal Boutique");
             System.out.println("==============================================");
-            System.out.println("1. Manage Customers");
-//            System.out.println("2. Manage Rentals");
-//            System.out.println("3. Manage Payments ");
-//            System.out.println("4. Manage Returns");
-//            System.out.println("5. Search Items");
-            System.out.println("0. Logout");
-
-            int choice = ConsoleInput.readInt("Choice: ");
-            switch (choice) {
-                case 1 -> userView.handleMenu(currentUser);
-//                case 2 -> //Manage Rentals;
-//                case 3 -> //Manage Payments;
-//                case 4 -> //Manage Returns;
-//                case 5 -> //Search Items;
-                case 0 -> {
-                    System.out.println("\nGoodbye!");
-                    return;
-                }
-                default -> System.out.println("Invalid choice. Please try again.");
-            }
-        }
-    }
-
-    public void adminDashboard(User currentUser) {
-        while (true) {
-            ConsoleInput.clearScreen();
-            System.out.println("\n==============================================");
-            System.out.println("   RIBBONS - Lolita Rental Bridal Boutique");
-            System.out.println("==============================================");
-            System.out.println("1. Manage Users");
-            System.out.println("2. Manage Customers");
-            System.out.println("3. Manage Categories");
-            System.out.println("4. Manage Sizes");
-            System.out.println("5. Manage Events");
-            System.out.println("6. Manage Items");
-            System.out.println("7. Manage Rentals");
+            System.out.println("1. Login");
             System.out.println("0. Exit");
 
             int choice = ConsoleInput.readInt("Choice: ");
             switch (choice) {
-                case 1 -> userView.handleMenu(currentUser);
-                case 2 -> customerView.handleMenu();
-                case 3 -> categoryView.handleMenu();
-                case 4 -> sizeView.handleMenu();
-                case 5 -> eventView.handleMenu();
-                case 6 -> itemView.handleMenu();
-                case 7 -> rentalView.handleMenu(null);
+                case 1 -> {
+                    User currentUser = loginView.promptLogin();
+
+                    if (currentUser == null) {
+                        return;
+                    }
+
+                    System.out.println("\nWelcome, " + currentUser.getUsername() + " (" + currentUser.getRole() + ")!");
+
+                    if (currentUser.getRole() == Role.ADMIN) {
+                        adminDashboard(currentUser);
+                    } else {
+                        staffDashboard(currentUser);
+                    }
+
+                    System.out.println("\nLogged out " + currentUser.getUsername() + ".");
+                }
                 case 0 -> {
-                    System.out.println("\nGoodbye!");
+                    System.out.println("\nExiting RIBBONS. Goodbye!");
                     return;
                 }
                 default -> {
@@ -172,31 +131,64 @@ public class App {
         }
     }
 
-    public User showAuthMenuAndAuthenticate() {
+    public void adminDashboard(User currentUser) {
         while (true) {
-            System.out.println("\n=== RIBBONS APP ===");
-            System.out.println("1. Login");
-            System.out.println("2. Register Account");
-            System.out.println("0. Exit");
+            ConsoleInput.clearScreen();
+            System.out.println("\n==============================================");
+            System.out.println("   RIBBONS - Admin Dashboard");
+            System.out.println("==============================================");
+            System.out.println("1. Manage Users");
+            System.out.println("2. Manage Customers");
+            System.out.println("3. Manage Categories");
+            System.out.println("4. Manage Sizes");
+            System.out.println("5. Manage Events");
+            System.out.println("6. Manage Items");
+            System.out.println("7. Manage Rentals");
+            System.out.println("0. Logout");
 
-            int choice = ConsoleInput.readInt("Choose an option: ");
-
+            int choice = ConsoleInput.readInt("Choice: ");
             switch (choice) {
-                case 1:
-                    User loggedInUser = loginView.promptLogin();
-                    if (loggedInUser != null) {
-                        return loggedInUser;
-                    } else {
-                        return null;
-                    }
-                case 2:
-                    loginView.promptCreateRegularAccount();
-                    break;
-                case 0:
-                    return null;
-                default:
-                    System.out.println("Invalid option. Please try again.");
-                    break;
+                case 1 -> userView.handleMenu(currentUser);
+                case 2 -> customerView.handleMenu();
+                case 3 -> categoryView.handleMenu();
+                case 4 -> sizeView.handleMenu();
+                case 5 -> eventView.handleMenu();
+                case 6 -> itemView.handleMenu();
+                case 7 -> rentalView.handleMenu(currentUser);
+                case 0 -> {
+                    return;
+                }
+                default -> {
+                    System.out.println("Invalid choice. Please try again.");
+                    ConsoleInput.pause();
+                }
+            }
+        }
+    }
+
+    public void staffDashboard(User currentUser) {
+        while (true) {
+            ConsoleInput.clearScreen();
+            System.out.println("\n==============================================");
+            System.out.println("   RIBBONS - Staff Dashboard");
+            System.out.println("==============================================");
+            System.out.println("1. Manage Customers");
+            System.out.println("2. Manage Items");
+            System.out.println("3. Manage Rentals");
+            System.out.println("0. Logout");
+
+            int choice = ConsoleInput.readInt("Choice: ");
+            switch (choice) {
+                case 1 -> customerView.handleMenu();
+                case 2 -> itemView.handleMenu();
+                case 3 -> rentalView.handleMenu(currentUser);
+                case 0 -> {
+                    return;
+                }
+                default -> {
+                    System.out.println("Invalid choice. Please try again.");
+                    ConsoleInput.pause();
+                }
             }
         }
     }
