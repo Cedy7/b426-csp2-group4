@@ -164,7 +164,7 @@ public class UserServiceImpl implements UserService {
 
         User user = userRepository.findByUsername(username.trim());
 
-        if (user == null) {
+        if (user == null || user.isArchived()) {
             return null;
         }
 
