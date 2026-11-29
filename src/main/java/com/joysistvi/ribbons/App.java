@@ -7,6 +7,8 @@ import com.joysistvi.ribbons.repository.CategoryRepository;
 import com.joysistvi.ribbons.repository.CategoryRepositoryImpl;
 import com.joysistvi.ribbons.repository.CustomerRepository;
 import com.joysistvi.ribbons.repository.CustomerRepositoryImpl;
+import com.joysistvi.ribbons.repository.EventCategoryRepository;
+import com.joysistvi.ribbons.repository.EventCategoryRepositoryImpl;
 import com.joysistvi.ribbons.repository.EventRepository;
 import com.joysistvi.ribbons.repository.EventRepositoryImpl;
 import com.joysistvi.ribbons.repository.ItemRepository;
@@ -23,6 +25,8 @@ import com.joysistvi.ribbons.service.CategoryService;
 import com.joysistvi.ribbons.service.CategoryServiceImpl;
 import com.joysistvi.ribbons.service.CustomerService;
 import com.joysistvi.ribbons.service.CustomerServiceImpl;
+import com.joysistvi.ribbons.service.EventCategoryService;
+import com.joysistvi.ribbons.service.EventCategoryServiceImpl;
 import com.joysistvi.ribbons.service.EventService;
 import com.joysistvi.ribbons.service.EventServiceImpl;
 import com.joysistvi.ribbons.service.ItemService;
@@ -38,6 +42,7 @@ import com.joysistvi.ribbons.service.UserServiceImpl;
 import com.joysistvi.ribbons.view.CategoryView;
 import com.joysistvi.ribbons.view.ConsoleInput;
 import com.joysistvi.ribbons.view.CustomerView;
+import com.joysistvi.ribbons.view.EventCategoryView;
 import com.joysistvi.ribbons.view.EventView;
 import com.joysistvi.ribbons.view.ItemView;
 import com.joysistvi.ribbons.view.LoginView;
@@ -54,6 +59,7 @@ public class App {
     private final CategoryView categoryView;
     private final SizeView sizeView;
     private final EventView eventView;
+    private final EventCategoryView eventCategoryView;
     private final ItemView itemView;
     private final RentalView rentalView;
     private final PaymentView paymentView;
@@ -81,6 +87,11 @@ public class App {
         EventRepository eventRepository = new EventRepositoryImpl(dbConnection);
         EventService eventService = new EventServiceImpl(eventRepository);
         this.eventView = new EventView(eventService);
+
+        EventCategoryRepository eventCategoryRepository = new EventCategoryRepositoryImpl(dbConnection);
+        EventCategoryService eventCategoryService = new EventCategoryServiceImpl(eventCategoryRepository,
+                eventRepository, categoryRepository);
+        this.eventCategoryView = new EventCategoryView(eventCategoryService, eventService, categoryService);
 
         ItemRepository itemRepository = new ItemRepositoryImpl(dbConnection);
         ItemService itemService = new ItemServiceImpl(itemRepository, categoryRepository, sizeRepository);
@@ -156,6 +167,7 @@ public class App {
             System.out.println("6. Manage Items");
             System.out.println("7. Manage Rentals");
             System.out.println("8. Manage Payments");
+            System.out.println("9. Manage Event Categories");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -168,6 +180,7 @@ public class App {
                 case 6 -> itemView.handleMenu();
                 case 7 -> rentalView.handleMenu(currentUser);
                 case 8 -> paymentView.handleMenu(currentUser);
+                case 9 -> eventCategoryView.handleMenu();
                 case 0 -> {
                     return;
                 }
