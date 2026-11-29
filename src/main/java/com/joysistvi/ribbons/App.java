@@ -11,6 +11,8 @@ import com.joysistvi.ribbons.repository.EventRepository;
 import com.joysistvi.ribbons.repository.EventRepositoryImpl;
 import com.joysistvi.ribbons.repository.ItemRepository;
 import com.joysistvi.ribbons.repository.ItemRepositoryImpl;
+import com.joysistvi.ribbons.repository.PaymentRepository;
+import com.joysistvi.ribbons.repository.PaymentRepositoryImpl;
 import com.joysistvi.ribbons.repository.RentalRepository;
 import com.joysistvi.ribbons.repository.RentalRepositoryImpl;
 import com.joysistvi.ribbons.repository.SizeRepository;
@@ -25,6 +27,8 @@ import com.joysistvi.ribbons.service.EventService;
 import com.joysistvi.ribbons.service.EventServiceImpl;
 import com.joysistvi.ribbons.service.ItemService;
 import com.joysistvi.ribbons.service.ItemServiceImpl;
+import com.joysistvi.ribbons.service.PaymentService;
+import com.joysistvi.ribbons.service.PaymentServiceImpl;
 import com.joysistvi.ribbons.service.RentalService;
 import com.joysistvi.ribbons.service.RentalServiceImpl;
 import com.joysistvi.ribbons.service.SizeService;
@@ -37,6 +41,7 @@ import com.joysistvi.ribbons.view.CustomerView;
 import com.joysistvi.ribbons.view.EventView;
 import com.joysistvi.ribbons.view.ItemView;
 import com.joysistvi.ribbons.view.LoginView;
+import com.joysistvi.ribbons.view.PaymentView;
 import com.joysistvi.ribbons.view.RentalView;
 import com.joysistvi.ribbons.view.SizeView;
 import com.joysistvi.ribbons.view.UserView;
@@ -51,6 +56,7 @@ public class App {
     private final EventView eventView;
     private final ItemView itemView;
     private final RentalView rentalView;
+    private final PaymentView paymentView;
 
     public App() {
         DbConnection dbConnection = new DbConnection();
@@ -80,10 +86,15 @@ public class App {
         ItemService itemService = new ItemServiceImpl(itemRepository, categoryRepository, sizeRepository);
         this.itemView = new ItemView(itemService, categoryService, sizeService);
 
+        PaymentRepository paymentRepository = new PaymentRepositoryImpl(dbConnection);
+
         RentalRepository rentalRepository = new RentalRepositoryImpl(dbConnection);
         RentalService rentalService = new RentalServiceImpl(rentalRepository, customerRepository,
-                eventRepository, itemRepository, userRepository);
+                eventRepository, itemRepository, userRepository, paymentRepository);
         this.rentalView = new RentalView(rentalService, customerService, eventService);
+
+        PaymentService paymentService = new PaymentServiceImpl(paymentRepository, rentalRepository, userRepository);
+        this.paymentView = new PaymentView(paymentService, rentalService);
     }
 
     public static void main(String[] args) {
@@ -144,6 +155,7 @@ public class App {
             System.out.println("5. Manage Events");
             System.out.println("6. Manage Items");
             System.out.println("7. Manage Rentals");
+            System.out.println("8. Manage Payments");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -155,6 +167,7 @@ public class App {
                 case 5 -> eventView.handleMenu();
                 case 6 -> itemView.handleMenu();
                 case 7 -> rentalView.handleMenu(currentUser);
+                case 8 -> paymentView.handleMenu(currentUser);
                 case 0 -> {
                     return;
                 }
@@ -175,6 +188,7 @@ public class App {
             System.out.println("1. Manage Customers");
             System.out.println("2. Manage Items");
             System.out.println("3. Manage Rentals");
+            System.out.println("4. Manage Payments");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -182,6 +196,7 @@ public class App {
                 case 1 -> customerView.handleMenu();
                 case 2 -> itemView.handleMenu();
                 case 3 -> rentalView.handleMenu(currentUser);
+                case 4 -> paymentView.handleMenu(currentUser);
                 case 0 -> {
                     return;
                 }
