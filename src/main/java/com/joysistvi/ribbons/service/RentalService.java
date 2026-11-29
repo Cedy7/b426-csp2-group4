@@ -7,6 +7,7 @@ import com.joysistvi.ribbons.model.enums.RentalStatus;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.math.BigDecimal;
 
 public interface RentalService {
 
@@ -28,4 +29,10 @@ public interface RentalService {
     boolean cancelRental(int id);
 
     List<Rental> searchRentals(String keyword);
+
+    long getDaysLate(Rental rental);
+
+    BigDecimal calculateLateFee(Rental rental);
+
+    boolean processReturn(int id, List<RentalItem> returnedItems);
 }

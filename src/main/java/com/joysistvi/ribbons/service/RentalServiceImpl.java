@@ -15,6 +15,7 @@ import com.joysistvi.ribbons.repository.ItemRepository;
 import com.joysistvi.ribbons.repository.PaymentRepository;
 import com.joysistvi.ribbons.repository.RentalRepository;
 import com.joysistvi.ribbons.repository.UserRepository;
+import com.joysistvi.ribbons.model.enums.ReturnCondition;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -24,10 +25,14 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.Map;
 
 public class RentalServiceImpl implements RentalService {
 
     private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.50");
+    private static final BigDecimal LATE_FEE_PER_DAY = new BigDecimal("200.00");
 
     private final RentalRepository rentalRepository;
     private final CustomerRepository customerRepository;
@@ -268,5 +273,126 @@ public class RentalServiceImpl implements RentalService {
         }
 
         return prefix + String.format("%03d", nextNumber);
+    }
+
+    @Override
+    public long getDaysLate(Rental rental) {
+        long daysLate = ChronoUnit.DAYS.between(rental.getDueDate(), LocalDate.now());
+        return Math.max(daysLate, 0);
+    }
+
+    @Override
+    public BigDecimal calculateLateFee(Rental rental) {
+        return LATE_FEE_PER_DAY.multiply(BigDecimal.valueOf(getDaysLate(rental))).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    @Override
+    public boolean processReturn(int id, List<RentalItem> returnedItems) {
+        if (id <= 0) {
+            System.out.println("\nValidation Error: ID must be greater than 0.");
+            return false;
+        }
+
+        Rental rental = rentalRepository.findById(id);
+
+        if (rental == null) {
+            System.out.println("\nValidation Error: Rental not found.");
+            return false;
+        }
+
+        if (rental.getStatus() != RentalStatus.ACTIVE) {
+            System.out.println("\nValidation Error: Only ACTIVE rentals can be returned. This rental is " + rental.getStatus() + ".");
+            return false;
+        }
+
+        List<RentalItem> rentedItems = rentalRepository.findItemsByRentalId(id);
+
+        if (returnedItems == null || returnedItems.size() != rentedItems.size()) {
+            System.out.println("\nValidation Error: Every item in the rental must be checked.");
+            return false;
+        }
+
+        Set<Integer> rentedIds = new HashSet<>();
+
+        for (RentalItem rentedItem : rentedItems) {
+            rentedIds.add(rentedItem.getItemId());
+        }
+
+        Map<Integer, ItemStatus> itemStatuses = new HashMap<>();
+        BigDecimal damageTotal = BigDecimal.ZERO;
+        int lostCount = 0;
+
+        for (RentalItem returnedItem : returnedItems) {
+            if (!rentedIds.contains(returnedItem.getItemId()) || itemStatuses.containsKey(returnedItem.getItemId())) {
+                System.out.println("\nValidation Error: Item ID " + returnedItem.getItemId() + " is not part of this rental.");
+                return false;
+            }
+
+            Item item = itemRepository.findById(returnedItem.getItemId());
+            ReturnCondition condition = returnedItem.getReturnCondition();
+
+            if (condition == null) {
+                System.out.println("\nValidation Error: Return condition is required for " + item.getSku() + ".");
+                return false;
+            }
+
+            String notes = returnedItem.getReturnNotes();
+
+            if (notes != null && notes.trim().length() > 255) {
+                System.out.println("\nValidation Error: Notes for " + item.getSku() + " must be 255 characters or less.");
+                return false;
+            }
+
+            returnedItem.setReturnNotes(notes == null || notes.trim().isEmpty() ? null : notes.trim());
+
+            switch (condition) {
+                case GOOD -> {
+                    returnedItem.setDamageFee(BigDecimal.ZERO);
+                    itemStatuses.put(item.getId(), ItemStatus.FOR_LAUNDRY);
+                }
+                case DAMAGED -> {
+                    BigDecimal fee = returnedItem.getDamageFee();
+
+                    if (fee == null || fee.compareTo(BigDecimal.ZERO) <= 0) {
+                        System.out.println("\nValidation Error: Damage fee for " + item.getSku() + " must be greater than 0.");
+                        return false;
+                    }
+
+                    if (fee.compareTo(item.getReplacementCost()) > 0) {
+                        System.out.println("\nValidation Error: Damage fee for " + item.getSku()
+                                + " cannot be more than its replacement cost of " + item.getReplacementCost() + ".");
+                        return false;
+                    }
+
+                    itemStatuses.put(item.getId(), ItemStatus.FOR_REPAIR);
+                }
+                case LOST -> {
+                    returnedItem.setDamageFee(item.getReplacementCost());
+                    itemStatuses.put(item.getId(), ItemStatus.LOST);
+                    lostCount++;
+                }
+            }
+
+            damageTotal = damageTotal.add(returnedItem.getDamageFee());
+        }
+
+        BigDecimal lateFee = calculateLateFee(rental);
+        RentalStatus status;
+
+        if (lostCount == rentedItems.size()) {
+            status = RentalStatus.LOST;
+        } else if (getDaysLate(rental) > 0) {
+            status = RentalStatus.RETURNED_LATE;
+        } else {
+            status = RentalStatus.RETURNED;
+        }
+
+        rental.setReturnDate(LocalDate.now());
+        rental.setLateFee(lateFee);
+        rental.setDamageTotal(damageTotal);
+        rental.setTotalAmount(rental.getSubtotal().add(lateFee).add(damageTotal));
+        rental.setStatus(status);
+
+        return rentalRepository.processReturn(rental, returnedItems, itemStatuses);
     }
 }
