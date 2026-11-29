@@ -7,10 +7,12 @@ import com.joysistvi.ribbons.model.Rental;
 import com.joysistvi.ribbons.model.RentalItem;
 import com.joysistvi.ribbons.model.User;
 import com.joysistvi.ribbons.model.enums.ItemStatus;
+import com.joysistvi.ribbons.model.enums.PaymentType;
 import com.joysistvi.ribbons.model.enums.RentalStatus;
 import com.joysistvi.ribbons.repository.CustomerRepository;
 import com.joysistvi.ribbons.repository.EventRepository;
 import com.joysistvi.ribbons.repository.ItemRepository;
+import com.joysistvi.ribbons.repository.PaymentRepository;
 import com.joysistvi.ribbons.repository.RentalRepository;
 import com.joysistvi.ribbons.repository.UserRepository;
 
@@ -32,15 +34,17 @@ public class RentalServiceImpl implements RentalService {
     private final EventRepository eventRepository;
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
+    private final PaymentRepository paymentRepository;
 
     public RentalServiceImpl(RentalRepository rentalRepository, CustomerRepository customerRepository,
                              EventRepository eventRepository, ItemRepository itemRepository,
-                             UserRepository userRepository) {
+                             UserRepository userRepository, PaymentRepository paymentRepository) {
         this.rentalRepository = rentalRepository;
         this.customerRepository = customerRepository;
         this.eventRepository = eventRepository;
         this.itemRepository = itemRepository;
         this.userRepository = userRepository;
+        this.paymentRepository = paymentRepository;
     }
 
     @Override
@@ -162,6 +166,22 @@ public class RentalServiceImpl implements RentalService {
 
         if (LocalDate.now().isBefore(rental.getPickupDate())) {
             System.out.println("\nValidation Error: Pick-up is only allowed on or after " + rental.getPickupDate() + ".");
+            return false;
+        }
+
+        BigDecimal depositPaid = paymentRepository.getTotalByType(id, PaymentType.DEPOSIT);
+
+        if (depositPaid.compareTo(rental.getDepositAmount()) < 0) {
+            System.out.println("\nValidation Error: Deposit is not fully paid. Paid " + depositPaid + " of "
+                    + rental.getDepositAmount() + ".");
+            return false;
+        }
+
+        BigDecimal rentalFeePaid = paymentRepository.getTotalByType(id, PaymentType.RENTAL_FEE);
+
+        if (rentalFeePaid.compareTo(rental.getSubtotal()) < 0) {
+            System.out.println("\nValidation Error: Rental fee is not fully paid. Paid " + rentalFeePaid + " of "
+                    + rental.getSubtotal() + ".");
             return false;
         }
 
