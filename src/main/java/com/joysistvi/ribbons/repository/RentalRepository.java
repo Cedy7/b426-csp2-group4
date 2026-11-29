@@ -3,6 +3,8 @@ package com.joysistvi.ribbons.repository;
 import com.joysistvi.ribbons.model.Rental;
 import com.joysistvi.ribbons.model.RentalItem;
 import com.joysistvi.ribbons.model.enums.RentalStatus;
+import com.joysistvi.ribbons.model.enums.ItemStatus;
+import java.util.Map;
 
 import java.util.List;
 
@@ -25,4 +27,6 @@ public interface RentalRepository {
     boolean cancelById(int id);
 
     List<Rental> searchByKeyword(String keyword);
+
+    boolean processReturn(Rental rental, List<RentalItem> returnedItems, Map<Integer, ItemStatus> itemStatuses);
 }

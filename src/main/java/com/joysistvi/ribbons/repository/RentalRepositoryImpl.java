@@ -12,6 +12,7 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class RentalRepositoryImpl implements RentalRepository {
 
@@ -309,5 +310,60 @@ public class RentalRepositoryImpl implements RentalRepository {
         rentalItem.setSku(resultSet.getString("sku"));
         rentalItem.setItemName(resultSet.getString("item_name"));
         return rentalItem;
+    }
+
+    @Override
+    public boolean processReturn(Rental rental, List<RentalItem> returnedItems, Map<Integer, ItemStatus> itemStatuses) {
+        String rentalQuery = "UPDATE rentals SET return_date = ?, late_fee = ?, damage_total = ?, total_amount = ?, status = ? "
+                + "WHERE id = ? AND status = ?";
+        String rentalItemQuery = "UPDATE rental_items SET return_condition = ?, damage_fee = ?, return_notes = ? "
+                + "WHERE rental_id = ? AND item_id = ?";
+        String itemQuery = "UPDATE items SET status = ? WHERE id = ?";
+
+        try (Connection connection = dbConnection.connect()) {
+            connection.setAutoCommit(false);
+
+            try (PreparedStatement rentalStatement = connection.prepareStatement(rentalQuery);
+                 PreparedStatement rentalItemStatement = connection.prepareStatement(rentalItemQuery);
+                 PreparedStatement itemStatement = connection.prepareStatement(itemQuery)
+            ) {
+                rentalStatement.setDate(1, Date.valueOf(rental.getReturnDate()));
+                rentalStatement.setBigDecimal(2, rental.getLateFee());
+                rentalStatement.setBigDecimal(3, rental.getDamageTotal());
+                rentalStatement.setBigDecimal(4, rental.getTotalAmount());
+                rentalStatement.setString(5, rental.getStatus().name());
+                rentalStatement.setInt(6, rental.getId());
+                rentalStatement.setString(7, RentalStatus.ACTIVE.name());
+
+                if (rentalStatement.executeUpdate() == 0) {
+                    connection.rollback();
+                    System.out.println("\nReturn Rental Error: Rental is no longer ACTIVE.");
+                    return false;
+                }
+
+                for (RentalItem rentalItem : returnedItems) {
+                    rentalItemStatement.setString(1, rentalItem.getReturnCondition().name());
+                    rentalItemStatement.setBigDecimal(2, rentalItem.getDamageFee());
+                    rentalItemStatement.setString(3, rentalItem.getReturnNotes());
+                    rentalItemStatement.setInt(4, rental.getId());
+                    rentalItemStatement.setInt(5, rentalItem.getItemId());
+                    rentalItemStatement.executeUpdate();
+
+                    itemStatement.setString(1, itemStatuses.get(rentalItem.getItemId()).name());
+                    itemStatement.setInt(2, rentalItem.getItemId());
+                    itemStatement.executeUpdate();
+                }
+
+                connection.commit();
+                return true;
+            } catch (SQLException e) {
+                connection.rollback();
+                System.out.println("\nReturn Rental Error: " + e.getMessage());
+                return false;
+            }
+        } catch (SQLException e) {
+            System.out.println("\nReturn Rental Error: " + e.getMessage());
+            return false;
+        }
     }
 }

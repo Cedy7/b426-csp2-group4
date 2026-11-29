@@ -50,6 +50,7 @@ import com.joysistvi.ribbons.view.PaymentView;
 import com.joysistvi.ribbons.view.RentalView;
 import com.joysistvi.ribbons.view.SizeView;
 import com.joysistvi.ribbons.view.UserView;
+import com.joysistvi.ribbons.view.ReturnView;
 
 public class App {
 
@@ -63,6 +64,7 @@ public class App {
     private final ItemView itemView;
     private final RentalView rentalView;
     private final PaymentView paymentView;
+    private final ReturnView returnView;
 
     public App() {
         DbConnection dbConnection = new DbConnection();
@@ -106,6 +108,8 @@ public class App {
 
         PaymentService paymentService = new PaymentServiceImpl(paymentRepository, rentalRepository, userRepository);
         this.paymentView = new PaymentView(paymentService, rentalService);
+
+        this.returnView = new ReturnView(rentalService, itemService);
     }
 
     public static void main(String[] args) {
@@ -168,6 +172,7 @@ public class App {
             System.out.println("7. Manage Rentals");
             System.out.println("8. Manage Payments");
             System.out.println("9. Manage Event Categories");
+            System.out.println("10. Manage Returns");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -181,6 +186,7 @@ public class App {
                 case 7 -> rentalView.handleMenu(currentUser);
                 case 8 -> paymentView.handleMenu(currentUser);
                 case 9 -> eventCategoryView.handleMenu();
+                case 10 -> returnView.handleMenu();
                 case 0 -> {
                     return;
                 }
@@ -202,6 +208,7 @@ public class App {
             System.out.println("2. Manage Items");
             System.out.println("3. Manage Rentals");
             System.out.println("4. Manage Payments");
+            System.out.println("5. Manage Returns");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -210,6 +217,7 @@ public class App {
                 case 2 -> itemView.handleMenu();
                 case 3 -> rentalView.handleMenu(currentUser);
                 case 4 -> paymentView.handleMenu(currentUser);
+                case 5 -> returnView.handleMenu();
                 case 0 -> {
                     return;
                 }
