@@ -17,6 +17,8 @@ import com.joysistvi.ribbons.repository.PaymentRepository;
 import com.joysistvi.ribbons.repository.PaymentRepositoryImpl;
 import com.joysistvi.ribbons.repository.RentalRepository;
 import com.joysistvi.ribbons.repository.RentalRepositoryImpl;
+import com.joysistvi.ribbons.repository.ReportRepository;
+import com.joysistvi.ribbons.repository.ReportRepositoryImpl;
 import com.joysistvi.ribbons.repository.SizeRepository;
 import com.joysistvi.ribbons.repository.SizeRepositoryImpl;
 import com.joysistvi.ribbons.repository.UserRepository;
@@ -33,8 +35,12 @@ import com.joysistvi.ribbons.service.ItemService;
 import com.joysistvi.ribbons.service.ItemServiceImpl;
 import com.joysistvi.ribbons.service.PaymentService;
 import com.joysistvi.ribbons.service.PaymentServiceImpl;
+import com.joysistvi.ribbons.service.RecommendationService;
+import com.joysistvi.ribbons.service.RecommendationServiceImpl;
 import com.joysistvi.ribbons.service.RentalService;
 import com.joysistvi.ribbons.service.RentalServiceImpl;
+import com.joysistvi.ribbons.service.ReportService;
+import com.joysistvi.ribbons.service.ReportServiceImpl;
 import com.joysistvi.ribbons.service.SizeService;
 import com.joysistvi.ribbons.service.SizeServiceImpl;
 import com.joysistvi.ribbons.service.UserService;
@@ -47,10 +53,13 @@ import com.joysistvi.ribbons.view.EventView;
 import com.joysistvi.ribbons.view.ItemView;
 import com.joysistvi.ribbons.view.LoginView;
 import com.joysistvi.ribbons.view.PaymentView;
+import com.joysistvi.ribbons.view.ReceiptView;
+import com.joysistvi.ribbons.view.RecommendationView;
 import com.joysistvi.ribbons.view.RentalView;
+import com.joysistvi.ribbons.view.ReportView;
+import com.joysistvi.ribbons.view.ReturnView;
 import com.joysistvi.ribbons.view.SizeView;
 import com.joysistvi.ribbons.view.UserView;
-import com.joysistvi.ribbons.view.ReturnView;
 
 public class App {
 
@@ -65,6 +74,9 @@ public class App {
     private final RentalView rentalView;
     private final PaymentView paymentView;
     private final ReturnView returnView;
+    private final RecommendationView recommendationView;
+    private final ReceiptView receiptView;
+    private final ReportView reportView;
 
     public App() {
         DbConnection dbConnection = new DbConnection();
@@ -110,6 +122,16 @@ public class App {
         this.paymentView = new PaymentView(paymentService, rentalService);
 
         this.returnView = new ReturnView(rentalService, itemService);
+
+        RecommendationService recommendationService = new RecommendationServiceImpl(eventCategoryRepository,
+                eventRepository, itemRepository);
+        this.recommendationView = new RecommendationView(recommendationService, eventService);
+
+        this.receiptView = new ReceiptView(rentalService, paymentService);
+
+        ReportRepository reportRepository = new ReportRepositoryImpl(dbConnection);
+        ReportService reportService = new ReportServiceImpl(reportRepository);
+        this.reportView = new ReportView(reportService);
     }
 
     public static void main(String[] args) {
@@ -173,6 +195,9 @@ public class App {
             System.out.println("8. Manage Payments");
             System.out.println("9. Manage Event Categories");
             System.out.println("10. Manage Returns");
+            System.out.println("11. Item Recommendations");
+            System.out.println("12. Print Receipt");
+            System.out.println("13. Reports");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -187,6 +212,9 @@ public class App {
                 case 8 -> paymentView.handleMenu(currentUser);
                 case 9 -> eventCategoryView.handleMenu();
                 case 10 -> returnView.handleMenu();
+                case 11 -> recommendationView.handleMenu();
+                case 12 -> receiptView.handleMenu();
+                case 13 -> reportView.handleMenu();
                 case 0 -> {
                     return;
                 }
@@ -209,6 +237,8 @@ public class App {
             System.out.println("3. Manage Rentals");
             System.out.println("4. Manage Payments");
             System.out.println("5. Manage Returns");
+            System.out.println("6. Item Recommendations");
+            System.out.println("7. Print Receipt");
             System.out.println("0. Logout");
 
             int choice = ConsoleInput.readInt("Choice: ");
@@ -218,6 +248,8 @@ public class App {
                 case 3 -> rentalView.handleMenu(currentUser);
                 case 4 -> paymentView.handleMenu(currentUser);
                 case 5 -> returnView.handleMenu();
+                case 6 -> recommendationView.handleMenu();
+                case 7 -> receiptView.handleMenu();
                 case 0 -> {
                     return;
                 }
